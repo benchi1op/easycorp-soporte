@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EasyCorp Support Metrics</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<style>
+    *{
+        margin:0;
+        padding:0;
+        box-sizing:border-box;
+        font-family: Arial, Helvetica, sans-serif;
+    }
+
+    body{
+        background:#0f172a;
+        color:white;
+        padding:20px;
+    }
+
+    h1{
+        margin-bottom:20px;
+        font-size:32px;
+    }
+
+    .top{
+        display:grid;
+        grid-template-columns: repeat(auto-fit,minmax(250px,1fr));
+        gap:15px;
+        margin-bottom:20px;
+    }
+
+    .card{
+        background:#1e293b;
+        padding:20px;
+        border-radius:15px;
+        box-shadow:0 0 10px rgba(0,0,0,.2);
+    }
+
+    .card h2{
+        font-size:18px;
+        margin-bottom:10px;
+    }
+
+    .number{
+        font-size:40px;
+        font-weight:bold;
+    }
+
+    .btn{
+        background:#3b82f6;
+        color:white;
+        border:none;
+        padding:12px 18px;
+        border-radius:10px;
+        cursor:pointer;
+        margin-top:10px;
+        transition:.3s;
+    }
+
+    .btn:hover{
+        background:#2563eb;
+    }
+
+    .danger{
+        background:#ef4444;
+    }
+
+    .success{
+        background:#10b981;
+    }
+
+    form{
+        background:#1e293b;
+        padding:20px;
+        border-radius:15px;
+        margin-bottom:20px;
+    }
+
+    form input,
+    form select{
+        width:100%;
+        padding:12px;
+        margin-top:10px;
+        border:none;
+        border-radius:10px;
+        background:#334155;
+        color:white;
+    }
+
+    .grid{
+        display:grid;
+        grid-template-columns: repeat(auto-fit,minmax(250px,1fr));
+        gap:15px;
+    }
+
+    table{
+        width:100%;
+        border-collapse:collapse;
+        margin-top:20px;
+        background:#1e293b;
+        border-radius:15px;
+        overflow:hidden;
+    }
+
+    th,td{
+        padding:12px;
+        text-align:left;
+    }
+
+    th{
+        background:#334155;
+    }
+
+    tr:nth-child(even){
+        background:#263548;
+    }
+
+    canvas{
+        background:white;
+        border-radius:15px;
+        padding:10px;
+    }
+
+    .actions button{
+        margin-right:5px;
+    }
+
+    .upload-box{
+        margin-top:15px;
+    }
+
+</style>
+</head>
+<body>
+
+<h1>Dashboard Soporte EasyCorp</h1>
+
+<div class="top">
+
+    <div class="card">
+        <h2>Tickets Totales</h2>
+        <div class="number" id="totalTickets">0</div>
+    </div>
+
+    <div class="card">
+        <h2>Tickets Resueltos</h2>
+        <div class="number" id="resolvedTickets">0</div>
+    </div>
+
+    <div class="card">
+        <h2>Contador Diario</h2>
+        <div class="number" id="dailyCounter">0</div>
+
+        <button class="btn success" onclick="increaseCounter()">
+            + Agregar Ticket
+        </button>
+
+        <button class="btn danger" onclick="resetCounter()">
+            Reiniciar
+        </button>
+    </div>
+
+</div>
+
+<form id="ticketForm">
+
+    <h2>Registrar Ticket</h2>
+
+    <div class="grid">
+
+        <div>
+            <label>Título</label>
+            <input type="text" id="title" required>
+        </div>
+
+        <div>
+            <label>Responsable</label>
+            <input type="text" id="assigned">
+        </div>
+
+        <div>
+            <label>Tipo Ticket</label>
+            <select id="ticketType">
+                <option>Tecnología</option>
+                <option>Books</option>
+                <option>Capacitación</option>
+                <option>Soporte Adicional</option>
+                <option>Desarrollo</option>
+            </select>
+        </div>
+
+        <div>
+            <label>Producto</label>
+            <select id="product">
+                <option>Control Facilito</option>
+                <option>Easy Contact</option>
+            </select>
+        </div>
+
+        <div>
+            <label>Estado</label>
+            <select id="status">
+                <option>Abierto</option>
+                <option>En Proceso</option>
+                <option>Resuelto</option>
+            </select>
+        </div>
+
+        <div>
+            <label>Tiempo (minutos)</label>
+            <input type="number" id="timeSpent">
+        </div>
+
+        <div>
+            <label>Ticket Recurrente</label>
+            <select id="recurrent">
+                <option>No</option>
+                <option>Si</option>
+            </select>
+        </div>
+
+        <div>
+            <label>Fecha</label>
+            <input type="date" id="date">
+        </div>
+
+    </div>
+
+    <button class="btn" type="submit">
+        Guardar Ticket
+    </button>
+
+</form>
+
+<div class="card upload-box">
+
+    <h2>Importar Excel / CSV</h2>
+
+    <input type="file" id="excelFile" />
+
+    <button class="btn" onclick="exportExcel()">
+        Exportar Excel
+    </button>
+
+</div>
+
+<table>
+
+    <thead>
+        <tr>
+            <th>Título</th>
+            <th>Responsable</th>
+            <th>Tipo</th>
+            <th>Producto</th>
+            <th>Estado</th>
+            <th>Tiempo</th>
+            <th>Recurrente</th>
+            <th>Fecha</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+
+    <tbody id="ticketTable"></tbody>
+
+</table>
+
+<br><br>
+
+<div class="grid">
+
+    <div class="card">
+        <h2>Tickets por Tipo</h2>
+        <canvas id="typeChart"></canvas>
+    </div>
+
+    <div class="card">
+        <h2>Tickets por Responsable</h2>
+        <canvas id="personChart"></canvas>
+    </div>
+
+</div>
+
+<script>
+
+let tickets = JSON.parse(localStorage.getItem("tickets")) || [];
+let dailyCounter = Number(localStorage.getItem("dailyCounter")) || 0;
+
+document.getElementById("dailyCounter").innerText = dailyCounter;
+
+const ticketForm = document.getElementById("ticketForm");
+const table = document.getElementById("ticketTable");
+
+ticketForm.addEventListener("submit", function(e){
+
+    e.preventDefault();
+
+    const ticket = {
+        id: Date.now(),
+        title: document.getElementById("title").value,
+        assigned: document.getElementById("assigned").value,
+        ticketType: document.getElementById("ticketType").value,
+        product: document.getElementById("product").value,
+        status: document.getElementById("status").value,
+        timeSpent: document.getElementById("timeSpent").value,
+        recurrent: document.getElementById("recurrent").value,
+        date: document.getElementById("date").value
+    };
+
+    tickets.push(ticket);
+
+    saveData();
+
+    ticketForm.reset();
+
+    renderTable();
+
+    updateCharts();
+
+});
+
+function renderTable(){
+
+    table.innerHTML = "";
+
+    tickets.forEach(ticket => {
+
+        table.innerHTML += `
+            <tr>
+                <td>${ticket.title}</td>
+                <td>${ticket.assigned}</td>
+                <td>${ticket.ticketType}</td>
+                <td>${ticket.product}</td>
+                <td>${ticket.status}</td>
+                <td>${ticket.timeSpent}</td>
+                <td>${ticket.recurrent}</td>
+                <td>${ticket.date}</td>
+                <td class="actions">
+                    <button class="btn danger" onclick="deleteTicket(${ticket.id})">
+                        Eliminar
+                    </button>
+                </td>
+            </tr>
+        `;
+
+    });
+
+    document.getElementById("totalTickets").innerText = tickets.length;
+
+    const resolved = tickets.filter(t => t.status === "Resuelto").length;
+
+    document.getElementById("resolvedTickets").innerText = resolved;
+
+}
+
+function deleteTicket(id){
+
+    tickets = tickets.filter(t => t.id !== id);
+
+    saveData();
+
+    renderTable();
+
+    updateCharts();
+
+}
+
+function saveData(){
+
+    localStorage.setItem("tickets", JSON.stringify(tickets));
+
+    localStorage.setItem("dailyCounter", dailyCounter);
+
+}
+
+function increaseCounter(){
+
+    dailyCounter++;
+
+    document.getElementById("dailyCounter").innerText = dailyCounter;
+
+    saveData();
+
+}
+
+function resetCounter(){
+
+    dailyCounter = 0;
+
+    document.getElementById("dailyCounter").innerText = dailyCounter;
+
+    saveData();
+
+}
+
+let typeChart;
+let personChart;
+
+function updateCharts(){
+
+    const typeCounts = {};
+    const personCounts = {};
+
+    tickets.forEach(t => {
+
+        typeCounts[t.ticketType] = (typeCounts[t.ticketType] || 0) + 1;
+
+        personCounts[t.assigned] = (personCounts[t.assigned] || 0) + 1;
+
+    });
+
+    if(typeChart) typeChart.destroy();
+
+    if(personChart) personChart.destroy();
+
+    typeChart = new Chart(document.getElementById("typeChart"), {
+        type: "bar",
+        data: {
+            labels: Object.keys(typeCounts),
+            datasets: [{
+                label: "Cantidad",
+                data: Object.values(typeCounts)
+            }]
+        }
+    });
+
+    personChart = new Chart(document.getElementById("personChart"), {
+        type: "pie",
+        data: {
+            labels: Object.keys(personCounts),
+            datasets: [{
+                data: Object.values(personCounts)
+            }]
+        }
+    });
+
+}
+
+function exportExcel(){
+
+    const worksheet = XLSX.utils.json_to_sheet(tickets);
+
+    const workbook = XLSX.utils.book_new();
+
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Tickets");
+
+    XLSX.writeFile(workbook, "tickets_easycorp.xlsx");
+
+}
+
+document.getElementById('excelFile').addEventListener('change', function(e){
+
+    const file = e.target.files[0];
+
+    const reader = new FileReader();
+
+    reader.onload = function(event){
+
+        const data = new Uint8Array(event.target.result);
+
+        const workbook = XLSX.read(data, {type: 'array'});
+
+        const sheet = workbook.Sheets[workbook.SheetNames[0]];
+
+        const json = XLSX.utils.sheet_to_json(sheet);
+
+        tickets = [...tickets, ...json];
+
+        saveData();
+
+        renderTable();
+
+        updateCharts();
+
+    };
+
+    reader.readAsArrayBuffer(file);
+
+});
+
+renderTable();
+updateCharts();
+
+</script>
+
+</body>
+</html>
